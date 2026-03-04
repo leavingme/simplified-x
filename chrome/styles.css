@@ -66,6 +66,14 @@
   box-sizing: border-box;
 }
 
+.stx-translate-result p {
+  margin: 0 0 0.6em;
+}
+
+.stx-translate-result p:last-child {
+  margin-bottom: 0;
+}
+
 @media (prefers-color-scheme: dark) {
   .stx-translate-btn {
     border-color: rgb(231, 233, 234);

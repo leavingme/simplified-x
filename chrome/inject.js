@@ -39,6 +39,69 @@
     return textEl ? textEl.innerText.trim() : ''
   }
 
+  // --- Article DOM-clone translation (Plan B) ---
+
+  function getArticleBlocks() {
+    const readView = document.querySelector('[data-testid="twitterArticleReadView"]')
+    if (!readView) return null
+    const titleEl = readView.querySelector('[data-testid="twitter-article-title"] span')
+    const bodyBlocks = [
+      ...readView.querySelectorAll('[data-testid="twitterArticleRichTextView"] [data-block="true"]')
+    ]
+    return { titleEl, bodyBlocks }
+  }
+
+  async function translateArticleDOM(resultEl) {
+    const { titleEl, bodyBlocks } = getArticleBlocks()
+
+    // Collect one text string per block (title + body blocks)
+    const segments = []
+    if (titleEl) segments.push(titleEl.innerText.trim())
+    bodyBlocks.forEach(block => {
+      const leaves = [...block.querySelectorAll('span[data-text="true"]')]
+      segments.push(leaves.map(s => s.innerText).join(''))
+    })
+
+    if (!segments.length) return false
+
+    // Translate all segments in one request, each prefixed with index marker
+    const joined = segments.map((s, i) => `[${i}]${s}`).join('\n')
+    const translated = await translateText(joined)
+    // Split by index markers, result[0] is empty string before [0]
+    const rawParts = translated.split(/\[(\d+)\]/)
+    // rawParts = ['', '0', 'translation0', '', '1', 'translation1', ...]
+    const parts = {}
+    for (let i = 1; i < rawParts.length; i += 2) {
+      parts[parseInt(rawParts[i])] = (rawParts[i + 1] ?? '').trim()
+    }
+
+    // Clone the readView and replace text in each leaf node
+    const readView = document.querySelector('[data-testid="twitterArticleReadView"]')
+    const cloned = readView.cloneNode(true)
+
+    // Replace title
+    if (titleEl) {
+      const clonedTitle = cloned.querySelector('[data-testid="twitter-article-title"] span')
+      if (clonedTitle) clonedTitle.textContent = parts[0] ?? ''
+    }
+
+    // Replace each block's leaf nodes
+    const clonedBlocks = [
+      ...cloned.querySelectorAll('[data-testid="twitterArticleRichTextView"] [data-block="true"]')
+    ]
+    clonedBlocks.forEach((block, i) => {
+      const leaves = [...block.querySelectorAll('span[data-text="true"]')]
+      if (!leaves.length) return
+      const partIdx = titleEl ? i + 1 : i
+      leaves[0].textContent = parts[partIdx] ?? ''
+      for (let j = 1; j < leaves.length; j++) leaves[j].textContent = ''
+    })
+
+    resultEl.textContent = ''
+    resultEl.appendChild(cloned)
+    return true
+  }
+
   async function translateText(text) {
     const url =
       'https://translate.googleapis.com/translate_a/single' +
@@ -48,6 +111,20 @@
     if (!res.ok) throw new Error('Translation request failed')
     const data = await res.json()
     return data[0].map(seg => seg[0]).join('')
+  }
+
+  function renderTranslation(resultEl, translated) {
+    resultEl.textContent = ''
+    const paragraphs = translated.split(/\n+/).filter(p => p.trim())
+    if (paragraphs.length <= 1) {
+      resultEl.textContent = translated
+    } else {
+      paragraphs.forEach(p => {
+        const el = document.createElement('p')
+        el.textContent = p
+        resultEl.appendChild(el)
+      })
+    }
   }
 
   function injectButton(article) {
@@ -90,10 +167,12 @@
       const containerRect = container.getBoundingClientRect()
       const articleRect = article.getBoundingClientRect()
 
-      const textEl = article.querySelector('[data-testid="tweetText"]')
-      const textTop = textEl ? textEl.getBoundingClientRect().top : articleRect.top
-      panel.style.top = (textTop - containerRect.top + container.scrollTop) + 'px'
+      let topEl = article.querySelector('[data-testid="twitterArticleReadView"]')
+        || article.querySelector('[data-testid="tweetText"]')
+      const topPos = topEl ? topEl.getBoundingClientRect().top : articleRect.top
+      panel.style.top = (topPos - containerRect.top + container.scrollTop) + 'px'
 
+      const textEl = article.querySelector('[data-testid="tweetText"]')
       if (textEl) {
         const cs = window.getComputedStyle(textEl)
         resultEl.style.fontSize = cs.fontSize
@@ -137,27 +216,24 @@
         await new Promise(resolve => setTimeout(resolve, 300))
       }
 
-      const headings = [...document.querySelectorAll('main[role="main"] h2[role="heading"] span')].map(s => s.textContent.trim())
-      console.log('[STX] headings', headings, 'isArticlePage', isArticlePage())
-
-      const text = getTextContent(article)
-      console.log('[STX] 获取到的内容，长度=' + text.length, text.substring(0, 200))
-      if (!text) {
-        const testids = [...article.querySelectorAll('[data-testid]')].map(el => el.getAttribute('data-testid'))
-        console.log('[STX] 获取文本为空', {
-          testids,
-          articleInnerText: article.innerText.substring(0, 500)
-        })
-        return
-      }
-
       loading = true
       btn.textContent = '…'
       btn.disabled = true
 
       try {
-        const translated = await translateText(text)
-        resultEl.textContent = translated
+        if (isArticlePage()) {
+          await translateArticleDOM(resultEl)
+        } else {
+          const text = getTextContent(article)
+          if (!text) {
+            loading = false
+            btn.disabled = false
+            btn.textContent = '译'
+            return
+          }
+          const translated = await translateText(text)
+          renderTranslation(resultEl, translated)
+        }
         resultEl.style.display = 'block'
         btn.textContent = '✖'
         alignPanel()
