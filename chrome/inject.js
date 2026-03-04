@@ -59,13 +59,19 @@
 
     article.setAttribute(TRANSLATE_ATTR, '1')
 
+    // Clone the Grok button's parent wrapper to inherit native Twitter button styles
+    const grokWrapper = grokBtn.parentElement
+    const btnWrapper = grokWrapper.cloneNode(true)
+    // Replace the cloned button with our translate button
+    const clonedBtn = btnWrapper.querySelector('button')
     const btn = document.createElement('button')
     btn.textContent = '译'
     btn.className = 'stx-translate-btn'
     btn.setAttribute('title', 'Translate')
+    btnWrapper.replaceChild(btn, clonedBtn)
 
-    // Insert translate button right after the Grok button
-    grokBtn.parentElement.insertBefore(btn, grokBtn.nextSibling)
+    // Insert the cloned wrapper right after the Grok wrapper
+    grokWrapper.parentElement.insertBefore(btnWrapper, grokWrapper.nextSibling)
 
     // Side panel floats to the right
     const panel = document.createElement('div')
@@ -116,8 +122,6 @@
 
     btn.addEventListener('click', async (e) => {
       e.stopPropagation()
-      alert('翻译按钮被点击')
-
       if (resultEl.style.display !== 'none') {
         resultEl.style.display = 'none'
         btn.textContent = '译'
@@ -155,12 +159,11 @@
         const translated = await translateText(text)
         resultEl.textContent = translated
         resultEl.style.display = 'block'
-        btn.textContent = '×'
+        btn.textContent = '✖'
         alignPanel()
-        alert('翻译完成，panel.display=' + panel.style.display + ', panel.width=' + panel.style.width + ', resultEl.display=' + resultEl.style.display)
       } catch (err) {
-        alert('翻译出错: ' + err.message)
-        btn.textContent = '✕'
+        console.error('[STX] 翻译出错: ' + err.message)
+        btn.textContent = '✖'
         setTimeout(() => { btn.textContent = '译' }, 2000)
       } finally {
         loading = false

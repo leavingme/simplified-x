@@ -26,12 +26,12 @@
   background: none;
   border: 2px solid rgb(15, 20, 25);
   border-radius: 50%;
-  color: var(--secondary-color, #536471);
+  color: rgb(15, 20, 25);
   cursor: pointer;
   font-size: 12px;
   line-height: 0;
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -56,7 +56,7 @@
 .stx-translate-result {
   pointer-events: auto;
   background: var(--background-secondary, rgba(247, 249, 249, 0.95));
-  border-left: 3px solid rgb(15, 20, 25);
+  border-left: 1px solid rgba(15, 20, 25, 0.15);
   border-radius: 4px;
   color: var(--primary-color, #0f1419);
   padding: 8px 10px;
@@ -64,4 +64,17 @@
   width: 100%;
   word-break: break-word;
   box-sizing: border-box;
+}
+
+@media (prefers-color-scheme: dark) {
+  .stx-translate-btn {
+    border-color: rgb(231, 233, 234);
+    color: rgb(231, 233, 234);
+  }
+
+  .stx-translate-result {
+    background: var(--background-secondary, rgba(15, 17, 20, 0.97));
+    border-left-color: rgba(231, 233, 234, 0.2);
+    color: var(--primary-color, #e7e9ea);
+  }
 }
