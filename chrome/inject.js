@@ -14,7 +14,27 @@
   const TRANSLATE_ATTR = 'data-translate-injected'
   const TARGET_LANG = 'zh-CN'
 
-  function getTweetText(article) {
+  function isArticlePage() {
+    const headings = document.querySelectorAll('main[role="main"] h2[role="heading"] span')
+    for (const h of headings) {
+      const text = h.textContent.trim()
+      if (text === 'Article') return true
+    }
+    return false
+  }
+
+  function getTextContent(article) {
+    if (isArticlePage()) {
+      const readView = document.querySelector('[data-testid="twitterArticleReadView"]')
+      if (readView) {
+        const titleEl = readView.querySelector('[data-testid="twitter-article-title"] span')
+        const bodySpans = readView.querySelectorAll('[data-testid="twitterArticleRichTextView"] span[data-text="true"]')
+        const title = titleEl ? titleEl.innerText.trim() : ''
+        const body = [...bodySpans].map(s => s.innerText).join('')
+        return [title, body].filter(Boolean).join('\n\n')
+      }
+    }
+    // Regular tweet
     const textEl = article.querySelector('[data-testid="tweetText"]')
     return textEl ? textEl.innerText.trim() : ''
   }
@@ -22,29 +42,17 @@
   async function translateText(text) {
     const url =
       'https://translate.googleapis.com/translate_a/single' +
-      '?client=gtx&sl=auto&tl=' + TARGET_LANG +
-      '&dt=t&q=' + encodeURIComponent(text)
-    const res = await fetch(url)
+      '?client=gtx&sl=auto&tl=' + TARGET_LANG + '&dt=t'
+    const body = new URLSearchParams({ q: text })
+    const res = await fetch(url, { method: 'POST', body })
     if (!res.ok) throw new Error('Translation request failed')
     const data = await res.json()
     return data[0].map(seg => seg[0]).join('')
   }
 
-  // Find the nearest ancestor that acts as the tweet row container
-  // (the element whose width spans the full feed column)
-  function getTweetContainer(article) {
-    // Walk up until we find an element wider than the article itself,
-    // which is the cell/row wrapper Twitter uses
-    let el = article.parentElement
-    while (el && el !== document.body) {
-      if (el.offsetWidth > article.offsetWidth) return el
-      el = el.parentElement
-    }
-    return article.parentElement
-  }
-
   function injectButton(article) {
     if (article.hasAttribute(TRANSLATE_ATTR)) return
+    if (!article.isConnected) return
 
     const grokBtn = article.querySelector('[aria-label="Grok actions"]')
     if (!grokBtn) return
@@ -54,12 +62,12 @@
     const btn = document.createElement('button')
     btn.textContent = '译'
     btn.className = 'stx-translate-btn'
-    btn.setAttribute('title', 'Translate tweet')
+    btn.setAttribute('title', 'Translate')
 
     // Insert translate button right after the Grok button
     grokBtn.parentElement.insertBefore(btn, grokBtn.nextSibling)
 
-    // Side panel (result only) floats to the right of the tweet
+    // Side panel floats to the right
     const panel = document.createElement('div')
     panel.className = 'stx-side-panel'
 
@@ -69,22 +77,17 @@
 
     panel.appendChild(resultEl)
 
-    // Attach panel to the tweet container so absolute positioning works
-    const container = getTweetContainer(article)
-    container.style.position = 'relative'
+    const container = document.querySelector('[data-testid="primaryColumn"]')
     container.appendChild(panel)
 
-    // Align panel vertically with the tweet text and fill available right-side space
     function alignPanel() {
       const containerRect = container.getBoundingClientRect()
       const articleRect = article.getBoundingClientRect()
 
-      // Panel top: align with the tweet text element so result text matches tweet text
       const textEl = article.querySelector('[data-testid="tweetText"]')
       const textTop = textEl ? textEl.getBoundingClientRect().top : articleRect.top
-      panel.style.top = (textTop - containerRect.top) + 'px'
+      panel.style.top = (textTop - containerRect.top + container.scrollTop) + 'px'
 
-      // Sync font-size and line-height from tweet text
       if (textEl) {
         const cs = window.getComputedStyle(textEl)
         resultEl.style.fontSize = cs.fontSize
@@ -92,11 +95,11 @@
         resultEl.style.fontFamily = cs.fontFamily
       }
 
-      // Width: fill available space but cap at article width
       const gap = 12
-      const availableWidth = window.innerWidth - articleRect.right - gap
+      const availableWidth = window.innerWidth - containerRect.right - gap
       const maxWidth = articleRect.width
       const panelWidth = Math.min(availableWidth, maxWidth)
+      console.log('[STX] alignPanel', { windowWidth: window.innerWidth, containerRight: containerRect.right, availableWidth, panelWidth })
       if (panelWidth > 60) {
         panel.style.width = panelWidth + 'px'
         panel.style.display = ''
@@ -106,7 +109,6 @@
     }
     alignPanel()
 
-    // Re-align when tweet height changes (e.g. media loads)
     const ro = new ResizeObserver(alignPanel)
     ro.observe(article)
 
@@ -114,6 +116,7 @@
 
     btn.addEventListener('click', async (e) => {
       e.stopPropagation()
+      alert('翻译按钮被点击')
 
       if (resultEl.style.display !== 'none') {
         resultEl.style.display = 'none'
@@ -130,8 +133,19 @@
         await new Promise(resolve => setTimeout(resolve, 300))
       }
 
-      const text = getTweetText(article)
-      if (!text) return
+      const headings = [...document.querySelectorAll('main[role="main"] h2[role="heading"] span')].map(s => s.textContent.trim())
+      console.log('[STX] headings', headings, 'isArticlePage', isArticlePage())
+
+      const text = getTextContent(article)
+      console.log('[STX] 获取到的内容，长度=' + text.length, text.substring(0, 200))
+      if (!text) {
+        const testids = [...article.querySelectorAll('[data-testid]')].map(el => el.getAttribute('data-testid'))
+        console.log('[STX] 获取文本为空', {
+          testids,
+          articleInnerText: article.innerText.substring(0, 500)
+        })
+        return
+      }
 
       loading = true
       btn.textContent = '…'
@@ -143,7 +157,9 @@
         resultEl.style.display = 'block'
         btn.textContent = '×'
         alignPanel()
-      } catch {
+        alert('翻译完成，panel.display=' + panel.style.display + ', panel.width=' + panel.style.width + ', resultEl.display=' + resultEl.style.display)
+      } catch (err) {
+        alert('翻译出错: ' + err.message)
         btn.textContent = '✕'
         setTimeout(() => { btn.textContent = '译' }, 2000)
       } finally {
@@ -179,16 +195,20 @@
     }
   }
 
-  function processArticles() {
+  function processTweets() {
     document.querySelectorAll('article[data-testid="tweet"]').forEach(injectButton)
   }
 
+  function processAll() {
+    processTweets()
+  }
+
   applyLeftAlign()
-  processArticles()
+  processAll()
 
   const observer = new MutationObserver(() => {
     applyLeftAlign()
-    processArticles()
+    processAll()
   })
   observer.observe(document.body, { childList: true, subtree: true })
 })()
