@@ -1,40 +1,33 @@
 {
-  "manifest_version": 3,
-  "name": "Simplified Twitter/X",
-  "version": "2.0.0",
-  "description": "Remove distractions from the new Twitter/X layout",
-  "short_name": "Simplified Twitter/X",
-  "permissions": ["scripting"],
-  "host_permissions": [
-    "https://x.com/*",
-    "https://twitter.com/*",
-    "https://mobile.twitter.com/*"
-  ],
-  "content_scripts": [
-    {
-      "matches": [
-        "https://x.com/*",
-        "https://twitter.com/*",
-        "https://mobile.twitter.com/*"
-      ],
-      "css": [
-        "styles.css"
-      ]
-    }
-  ],
-  "background": {
-    "service_worker": "background.js"
-  },
-  "web_accessible_resources": [
-    {
-      "resources": ["script.js"],
-      "matches": ["https://x.com/*", "https://twitter.com/*", "https://mobile.twitter.com/*"]
-    }
-  ],
-  "icons": {
-    "16": "icons/icon16.png",
-    "48": "icons/icon48.png",
-    "96": "icons/icon96.png",
-    "128": "icons/icon128.png"
-  }
+   "background": {
+      "service_worker": "background.js"
+   },
+   "content_scripts": [ {
+      "css": [ "styles.css" ],
+      "matches": [ "https://x.com/*", "https://twitter.com/*", "https://mobile.twitter.com/*" ]
+   } ],
+   "description": "Remove distractions from the new Twitter/X layout",
+   "host_permissions": [
+      "https://x.com/*",
+      "https://twitter.com/*",
+      "https://mobile.twitter.com/*",
+      "https://translate.googleapis.com/*"
+   ],
+   "icons": {
+      "128": "icons/icon128.png",
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "96": "icons/icon96.png"
+   },
+   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkQeZzaUdEJUhATgrrjGNLePTjdm89PubgkXfeJVNWT9g+E7jOzmSkVAMApwSrBZ9tsdO+HGh8xE3CkumUccpA8fgcAf+SMUe99EjolZmpZx97Wu3TE+BDJvwyU46u5cH3A6Acn49GfrFqzMuL/4ynvzAJNyGiV5aXQIcLxInTqSJfDx0kzTxDovgNzispPSXFBH+lBCOctsh46+69MmZtT5SgrXGf17JvR8zl4YFwdgngwe2cZQAwYRtn2sZsBNibXv58tzvi97q6qSgxn15NG1zJPr4q9wzq5GtY62BOrwX5Kcc+BY+PA07JW2vJM4vOLBVLtlCl/oxfwgp/w7DEQIDAQAB",
+   "manifest_version": 3,
+   "name": "Simplified Twitter/X",
+   "permissions": [ "scripting", "tabs" ],
+   "short_name": "Simplified Twitter/X",
+   "update_url": "https://clients2.google.com/service/update2/crx",
+   "version": "2.0.0",
+   "web_accessible_resources": [ {
+      "matches": [ "https://x.com/*", "https://twitter.com/*", "https://mobile.twitter.com/*" ],
+      "resources": [ "script.js" ]
+   } ]
 }

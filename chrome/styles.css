@@ -8,3 +8,60 @@
     max-width: 500px !important;
   }
 }
+
+/* Side panel: floats to the right of each tweet */
+.stx-side-panel {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.stx-translate-btn {
+  pointer-events: auto;
+  background: none;
+  border: 2px solid rgb(15, 20, 25);
+  border-radius: 50%;
+  color: var(--secondary-color, #536471);
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 0;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+
+.stx-translate-btn:hover:not(:disabled) {
+  background: rgba(29, 155, 240, 0.1);
+  border-color: rgb(29, 155, 240);
+  color: rgb(29, 155, 240);
+}
+
+.stx-translate-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Translation result panel */
+.stx-translate-result {
+  pointer-events: auto;
+  background: var(--background-secondary, rgba(247, 249, 249, 0.95));
+  border-left: 3px solid rgb(15, 20, 25);
+  border-radius: 4px;
+  color: var(--primary-color, #0f1419);
+  padding: 8px 10px;
+  white-space: pre-wrap;
+  width: 100%;
+  word-break: break-word;
+  box-sizing: border-box;
+}
