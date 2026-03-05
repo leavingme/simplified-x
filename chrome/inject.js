@@ -12,7 +12,7 @@
   // --- Translate button feature ---
 
   const TRANSLATE_ATTR = 'data-translate-injected'
-  const TARGET_LANG = 'zh-CN'
+  const TARGET_LANG = 'ZH'
 
   function isArticlePage() {
     const headings = document.querySelectorAll('main[role="main"] h2[role="heading"] span')
@@ -66,7 +66,7 @@
 
     // Translate all segments in one request, each prefixed with index marker
     const joined = segments.map((s, i) => `[${i}]${s}`).join('\n')
-    const translated = await translateText(joined)
+    const translated = await translateTextDeepL(joined)
     // Split by index markers, result[0] is empty string before [0]
     const rawParts = translated.split(/\[(\d+)\]/)
     // rawParts = ['', '0', 'translation0', '', '1', 'translation1', ...]
@@ -105,12 +105,24 @@
   async function translateText(text) {
     const url =
       'https://translate.googleapis.com/translate_a/single' +
-      '?client=gtx&sl=auto&tl=' + TARGET_LANG + '&dt=t'
+      '?client=gtx&sl=auto&tl=zh-CN&dt=t'
     const body = new URLSearchParams({ q: text })
     const res = await fetch(url, { method: 'POST', body })
     if (!res.ok) throw new Error('Translation request failed')
     const data = await res.json()
     return data[0].map(seg => seg[0]).join('')
+  }
+
+  async function translateTextDeepL(text) {
+    return new Promise((resolve, reject) => {
+      b.runtime.sendMessage(
+        { type: 'DEEPL_TRANSLATE', text, target_lang: TARGET_LANG },
+        response => {
+          if (!response || !response.ok) reject(new Error(response?.error ?? 'DeepL failed'))
+          else resolve(response.text)
+        }
+      )
+    })
   }
 
   function renderTranslation(resultEl, translated) {

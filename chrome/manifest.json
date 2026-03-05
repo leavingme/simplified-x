@@ -11,7 +11,8 @@
       "https://x.com/*",
       "https://twitter.com/*",
       "https://mobile.twitter.com/*",
-      "https://translate.googleapis.com/*"
+      "https://translate.googleapis.com/*",
+      "https://api-free.deepl.com/*"
    ],
    "icons": {
       "128": "icons/icon128.png",
@@ -22,7 +23,11 @@
    "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkQeZzaUdEJUhATgrrjGNLePTjdm89PubgkXfeJVNWT9g+E7jOzmSkVAMApwSrBZ9tsdO+HGh8xE3CkumUccpA8fgcAf+SMUe99EjolZmpZx97Wu3TE+BDJvwyU46u5cH3A6Acn49GfrFqzMuL/4ynvzAJNyGiV5aXQIcLxInTqSJfDx0kzTxDovgNzispPSXFBH+lBCOctsh46+69MmZtT5SgrXGf17JvR8zl4YFwdgngwe2cZQAwYRtn2sZsBNibXv58tzvi97q6qSgxn15NG1zJPr4q9wzq5GtY62BOrwX5Kcc+BY+PA07JW2vJM4vOLBVLtlCl/oxfwgp/w7DEQIDAQAB",
    "manifest_version": 3,
    "name": "Simplified Twitter/X",
-   "permissions": [ "scripting", "tabs" ],
+   "permissions": [ "scripting", "tabs", "storage" ],
+   "options_ui": {
+      "page": "options.html",
+      "open_in_tab": true
+   },
    "short_name": "Simplified Twitter/X",
    "update_url": "https://clients2.google.com/service/update2/crx",
    "version": "2.0.0",
