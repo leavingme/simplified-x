@@ -46,6 +46,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const body = new URLSearchParams({
       text: message.text,
       target_lang: message.target_lang,
+      tag_handling: 'xml',
+      ignore_tags: 'br',
     })
 
     fetch('https://api-free.deepl.com/v2/translate', {

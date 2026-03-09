@@ -23,22 +23,6 @@
     return false
   }
 
-  function getTextContent(article) {
-    if (isArticlePage()) {
-      const readView = document.querySelector('[data-testid="twitterArticleReadView"]')
-      if (readView) {
-        const titleEl = readView.querySelector('[data-testid="twitter-article-title"] span')
-        const bodySpans = readView.querySelectorAll('[data-testid="twitterArticleRichTextView"] span[data-text="true"]')
-        const title = titleEl ? titleEl.innerText.trim() : ''
-        const body = [...bodySpans].map(s => s.innerText).join('')
-        return [title, body].filter(Boolean).join('\n\n')
-      }
-    }
-    // Regular tweet
-    const textEl = article.querySelector('[data-testid="tweetText"]')
-    return textEl ? textEl.innerText.trim() : ''
-  }
-
   // --- Article DOM-clone translation (Plan B) ---
 
   function getArticleBlocks() {
@@ -102,17 +86,6 @@
     return true
   }
 
-  async function translateText(text) {
-    const url =
-      'https://translate.googleapis.com/translate_a/single' +
-      '?client=gtx&sl=auto&tl=zh-CN&dt=t'
-    const body = new URLSearchParams({ q: text })
-    const res = await fetch(url, { method: 'POST', body })
-    if (!res.ok) throw new Error('Translation request failed')
-    const data = await res.json()
-    return data[0].map(seg => seg[0]).join('')
-  }
-
   async function translateTextDeepL(text) {
     return new Promise((resolve, reject) => {
       b.runtime.sendMessage(
@@ -125,18 +98,24 @@
     })
   }
 
-  function renderTranslation(resultEl, translated) {
-    resultEl.textContent = ''
-    const paragraphs = translated.split(/\n+/).filter(p => p.trim())
-    if (paragraphs.length <= 1) {
-      resultEl.textContent = translated
-    } else {
-      paragraphs.forEach(p => {
-        const el = document.createElement('p')
-        el.textContent = p
-        resultEl.appendChild(el)
-      })
-    }
+  async function translateTweetDOM(article, resultEl) {
+    const textEl = article.querySelector('[data-testid="tweetText"]')
+    if (!textEl) return false
+
+    const leaves = [...textEl.querySelectorAll('span[data-text="true"]')]
+    const raw = leaves.length
+      ? leaves.map(s => s.innerText).join('')
+      : textEl.innerText.trim()
+    if (!raw) return false
+
+    const encoded = raw.replace(/\n/g, '<br/>')
+    const translated = await translateTextDeepL(encoded)
+    resultEl.textContent = translated
+      .replace(/<br\/>/g, '\n')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&')
+    return true
   }
 
   function injectButton(article) {
@@ -236,15 +215,7 @@
         if (isArticlePage()) {
           await translateArticleDOM(resultEl)
         } else {
-          const text = getTextContent(article)
-          if (!text) {
-            loading = false
-            btn.disabled = false
-            btn.textContent = '译'
-            return
-          }
-          const translated = await translateText(text)
-          renderTranslation(resultEl, translated)
+          await translateTweetDOM(article, resultEl)
         }
         resultEl.style.display = 'block'
         btn.textContent = '✖'
