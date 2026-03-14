@@ -25,6 +25,18 @@
 
   // --- Article DOM-clone translation (Plan B) ---
 
+  function getTextWithEmojis(root) {
+    if (!root) return ''
+    // Use a clone to safely manipulate and extract text
+    const clone = root.cloneNode(true)
+    clone.querySelectorAll('img').forEach(img => {
+      const alt = img.getAttribute('alt')
+      if (alt) img.replaceWith(document.createTextNode(alt))
+    })
+    // innerText handles <br> and visibility better than textContent
+    return clone.innerText
+  }
+
   function getArticleBlocks() {
     const readView = document.querySelector('[data-testid="twitterArticleReadView"]')
     if (!readView) return null
@@ -40,23 +52,29 @@
 
     // Collect one text string per block (title + body blocks)
     const segments = []
-    if (titleEl) segments.push(titleEl.innerText.trim())
+    if (titleEl) segments.push(getTextWithEmojis(titleEl).trim())
     bodyBlocks.forEach(block => {
-      const leaves = [...block.querySelectorAll('span[data-text="true"]')]
-      segments.push(leaves.map(s => s.innerText).join(''))
+      segments.push(getTextWithEmojis(block))
     })
 
     if (!segments.length) return false
 
     // Translate all segments in one request, each prefixed with index marker
     const joined = segments.map((s, i) => `[${i}]${s}`).join('\n')
-    const translated = await translateTextDeepL(joined)
+    const encoded = joined
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+    const translated = await translateTextDeepL(encoded)
     // Split by index markers, result[0] is empty string before [0]
     const rawParts = translated.split(/\[(\d+)\]/)
     // rawParts = ['', '0', 'translation0', '', '1', 'translation1', ...]
     const parts = {}
     for (let i = 1; i < rawParts.length; i += 2) {
-      parts[parseInt(rawParts[i])] = (rawParts[i + 1] ?? '').trim()
+      parts[Number(rawParts[i])] = (rawParts[i + 1] ?? '').trim()
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&amp;/g, '&')
     }
 
     // Clone the readView and replace text in each leaf node
@@ -74,11 +92,14 @@
       ...cloned.querySelectorAll('[data-testid="twitterArticleRichTextView"] [data-block="true"]')
     ]
     clonedBlocks.forEach((block, i) => {
-      const leaves = [...block.querySelectorAll('span[data-text="true"]')]
-      if (!leaves.length) return
       const partIdx = titleEl ? i + 1 : i
-      leaves[0].textContent = parts[partIdx] ?? ''
-      for (let j = 1; j < leaves.length; j++) leaves[j].textContent = ''
+      const translatedText = parts[partIdx] ?? ''
+      if (translatedText) {
+        // Clear all children (original spans/images) and set text
+        // This ensures emojis from translatedText (Unicode) are visible
+        // and original image-based emojis are removed to avoid duplicates.
+        block.textContent = translatedText
+      }
     })
 
     resultEl.textContent = ''
@@ -102,13 +123,15 @@
     const textEl = article.querySelector('[data-testid="tweetText"]')
     if (!textEl) return false
 
-    const leaves = [...textEl.querySelectorAll('span[data-text="true"]')]
-    const raw = leaves.length
-      ? leaves.map(s => s.innerText).join('')
-      : textEl.innerText.trim()
+    const raw = getTextWithEmojis(textEl)
     if (!raw) return false
 
-    const encoded = raw.replace(/\n/g, '<br/>')
+    const encoded = raw
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\n/g, '<br/>')
+
     const translated = await translateTextDeepL(encoded)
     resultEl.textContent = translated
       .replace(/<br\/>/g, '\n')
@@ -168,14 +191,14 @@
         const cs = window.getComputedStyle(textEl)
         resultEl.style.fontSize = cs.fontSize
         resultEl.style.lineHeight = cs.lineHeight
-        resultEl.style.fontFamily = cs.fontFamily
+        // Add emoji fallback fonts to ensure Unicode emojis render correctly
+        resultEl.style.fontFamily = cs.fontFamily + ', "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", sans-serif'
       }
 
       const gap = 12
       const availableWidth = window.innerWidth - containerRect.right - gap
       const maxWidth = articleRect.width
       const panelWidth = Math.min(availableWidth, maxWidth)
-      console.log('[STX] alignPanel', { windowWidth: window.innerWidth, containerRight: containerRect.right, availableWidth, panelWidth })
       if (panelWidth > 60) {
         panel.style.width = panelWidth + 'px'
         panel.style.display = ''

@@ -4,8 +4,19 @@ function googleTranslate(text) {
   const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=zh-CN&dt=t'
   const body = new URLSearchParams({ q: text })
   return fetch(url, { method: 'POST', body })
-    .then(res => res.json())
-    .then(data => data[0].map(seg => seg[0]).join(''))
+    .then(res => {
+      if (!res.ok) throw new Error('Google Translate failed: ' + res.status)
+      return res.json()
+    })
+    .then(data => {
+      if (!data || !Array.isArray(data[0])) {
+        throw new Error('Invalid Google Translate response structure')
+      }
+      return data[0]
+        .filter(seg => Array.isArray(seg) && typeof seg[0] === 'string')
+        .map(seg => seg[0])
+        .join('')
+    })
 }
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
@@ -55,9 +66,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       headers,
       body,
     })
-      .then(res => {
+      .then(async res => {
         if (res.status === 456) return googleTranslate(message.text)
-        return res.json().then(data => data.translations[0].text)
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.message || `DeepL API error: ${res.status}`)
+        if (!data.translations || !data.translations[0]) {
+          throw new Error('DeepL returned no translations')
+        }
+        return data.translations[0].text
       })
       .then(text => sendResponse({ ok: true, text }))
       .catch(err => sendResponse({ ok: false, error: err.message }))
