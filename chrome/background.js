@@ -44,10 +44,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return
     }
 
-    const headers = { Authorization: 'DeepL-Auth-Key ' + deeplApiKey }
+    const cleanKey = deeplApiKey.trim()
+    const isFree = cleanKey.endsWith(':fx')
+    const domain = isFree ? 'api-free.deepl.com' : 'api.deepl.com'
+    const headers = { Authorization: 'DeepL-Auth-Key ' + cleanKey }
 
     if (message.type === 'DEEPL_USAGE') {
-      fetch('https://api-free.deepl.com/v2/usage', { headers })
+      fetch(`https://${domain}/v2/usage`, { headers })
         .then(res => res.json())
         .then(data => sendResponse({ ok: true, ...data }))
         .catch(err => sendResponse({ ok: false, error: err.message }))
@@ -61,7 +64,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       ignore_tags: 'br',
     })
 
-    fetch('https://api-free.deepl.com/v2/translate', {
+    fetch(`https://${domain}/v2/translate`, {
       method: 'POST',
       headers,
       body,
