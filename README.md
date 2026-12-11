@@ -1,36 +1,37 @@
-# Simplified Twitter/X
+# Simplified X
 
-### The new Twitter/X, without distractions
+Simplified X is a Chrome extension that gives X a compact, left-aligned layout and adds Chinese translation for posts and articles.
 
-[![simplified-twitter-comparison-gif](./assets/simplified_twitter_before_after.gif)](https://x.com/brunolemos/status/1154309740694003713?s=20)
+## Features
 
-#### Download the extension for:
+- Collapses the desktop navigation into an icon rail, aligns the timeline to the left, and hides the right-side recommendation panel.
+- Adds a **Translate** button immediately before Grok on posts and articles. The translation appears beside the original when there is room and below it in narrower windows. Click again to hide it.
+- Adds **翻译整页** (Translate page) above Grok in the bottom-right dock. It translates the posts and articles currently loaded on the page. Use **还原整页** (Restore page) to hide their translations.
 
-- [Safari](https://apps.apple.com/app/id1479307973?mt=12)
-- [Firefox](https://addons.mozilla.org/en-US/firefox/addon/simplified-twitter/)
-- [Edge](https://microsoftedge.microsoft.com/addons/detail/simplified-twitter/ngkkffooahinlplicbokppbmhmdglken)
-- [Chrome](https://chrome.google.com/webstore/detail/simplified-twitter/kfopmjhmejbgomgeajemgpgpbckpoopg)
-- [Other Chromium browsers](https://github.com/brunolemos/simplified-twitter/raw/master/chrome/simplified-twitter-extension.crx) (Opera, Brave, etc)
+## Install from source
 
-#### Other links:
+1. Clone the repository or download its source archive.
 
-- [Tweet](https://x.com/brunolemos/status/1154309740694003713?s=20)
-- [Product Hunt](https://www.producthunt.com/posts/simplified-twitter)
+   ```sh
+   git clone https://github.com/leavingme/simplified-x.git
+   ```
 
-#### Why is this better than the alternatives?
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the repository's [`chrome` directory](chrome/).
+4. Open or refresh X. After pulling updates, click **Reload** on the extension card and refresh X again.
 
-1. They all make the same mistake: Mess with CSS and make some things worse. Some add shadows, some add distracting hover effects, some move buttons too far away from the center.
+## Translation settings
 
-2. At the new Twitter/X the class names are random and dynamic (e.g.: `.css-1dbjc4n` instead of `.my-class-name`). Extensions that depend on class names will break at any time.
+Open **Simplified X 设置** from the extension's options to enter a DeepL API Free or Pro key. The key is stored in Chrome's local extension storage and sent to DeepL for authentication.
 
-This extension tricks Twitter/X to think the window is smaller, and Twitter/X adjusts everything by itself. We don't need to apply hacky styles, Twitter/X is already responsive by default.
+The extension uses Google Translate when no DeepL key is configured or when DeepL reports that its quota is exhausted. Translating sends the selected text to the active provider. If the provider rate-limits requests, Simplified X shows a message on the page.
 
-> "I've tried a lot of similar extensions, and this one provides the best result."
+## Development
 
-> "Literally 10/10"
+The current fork's changes are in [`chrome/`](chrome/). See the [extension manifest](chrome/manifest.json) for the date-based version and the [development notes](chrome/.agents/AGENTS.md) for layout and verification details.
 
-### Author
+## Credits
 
-Follow me on Twitter/X: [@brunolemos](https://x.com/brunolemos)
+Based on [Simplified Twitter by Bruno Lemos](https://github.com/brunolemos/simplified-twitter). The upstream project also lists its browser-store editions.
 
-<a href="https://x.com/brunolemos" target="_blank"><img src="https://github.com/brunolemos.png?size=200" height="100" /></a>
+[MIT License](LICENSE)
