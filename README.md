@@ -1,37 +1,37 @@
 # Simplified X
 
-Simplified X is a Chrome extension that gives X a compact, left-aligned layout and adds Chinese translation for posts and articles.
+Simplified X 是一款 Chrome 扩展，为 X 提供紧凑的左对齐布局，并支持将推文和文章翻译成中文。
 
-## Features
+## 功能
 
-- Collapses the desktop navigation into an icon rail, aligns the timeline to the left, and hides the right-side recommendation panel.
-- Adds a **Translate** button immediately before Grok on posts and articles. The translation appears beside the original when there is room and below it in narrower windows. Click again to hide it.
-- Adds **翻译整页** (Translate page) above Grok in the bottom-right dock. It translates the posts and articles currently loaded on the page. Use **还原整页** (Restore page) to hide their translations.
+- 将桌面端左侧导航收窄为图标栏，时间线紧贴导航栏，隐藏右侧推荐区。
+- 在推文和文章的 Grok 按钮前添加翻译按钮。空间充足时，译文显示在原文右侧。窗口较窄时，译文显示在原文下方。再次点击可隐藏译文。
+- 在右下角 Grok 按钮上方提供「翻译整页」，翻译当前页面已加载的推文和文章。点击「还原整页」可隐藏这些译文。
 
-## Install from source
+## 本地安装
 
-1. Clone the repository or download its source archive.
+1. 克隆仓库，或从 GitHub 下载源代码并解压。
 
    ```sh
    git clone https://github.com/leavingme/simplified-x.git
    ```
 
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and select the repository's [`chrome` directory](chrome/).
-4. Open or refresh X. After pulling updates, click **Reload** on the extension card and refresh X again.
+2. 在 Chrome 打开 `chrome://extensions`，开启「开发者模式」。
+3. 点击「加载已解压的扩展程序」，选择仓库中的 [`chrome` 目录](chrome/)。
+4. 打开或刷新 X。更新代码后，在扩展管理页点击「重新加载」，再刷新 X。
 
-## Translation settings
+## 翻译设置
 
-Open **Simplified X 设置** from the extension's options to enter a DeepL API Free or Pro key. The key is stored in Chrome's local extension storage and sent to DeepL for authentication.
+在 Chrome 的扩展程序选项中打开「Simplified X 设置」，可填写 DeepL API Free 或 Pro 密钥。密钥存储在 Chrome 的本地扩展存储中，并发送给 DeepL 进行身份验证。
 
-The extension uses Google Translate when no DeepL key is configured or when DeepL reports that its quota is exhausted. Translating sends the selected text to the active provider. If the provider rate-limits requests, Simplified X shows a message on the page.
+未配置 DeepL 密钥，或 DeepL 返回配额已用完时，扩展会使用 Google Translate。翻译请求会将待翻译文本发送给当前使用的翻译服务。服务限流时，扩展会在页面上显示提示。
 
-## Development
+## 开发说明
 
-The current fork's changes are in [`chrome/`](chrome/). See the [extension manifest](chrome/manifest.json) for the date-based version and the [development notes](chrome/.agents/AGENTS.md) for layout and verification details.
+本分支的改动位于 [`chrome/`](chrome/)。日期版本号见[扩展清单](chrome/manifest.json)，布局要求和验证步骤见[开发说明](chrome/.agents/AGENTS.md)。
 
-## Credits
+## 致谢
 
-Based on [Simplified Twitter by Bruno Lemos](https://github.com/brunolemos/simplified-twitter). The upstream project also lists its browser-store editions.
+本项目基于 Bruno Lemos 的 [Simplified Twitter](https://github.com/brunolemos/simplified-twitter)。上游项目提供其浏览器商店版本的下载链接。
 
-[MIT License](LICENSE)
+[MIT 许可证](LICENSE)
