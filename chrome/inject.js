@@ -411,6 +411,27 @@
     }
 
     let mutationPending = false
+    const initialPath = window.location.pathname
+    let reloadingPost = false
+
+    function reloadFailedPostNavigation() {
+      const { pathname } = window.location
+      if (reloadingPost || pathname === initialPath || !/^\/(?:[\w]+\/status|i\/web\/status)\/\d+\/?$/.test(pathname)) {
+        return
+      }
+
+      const errorHeading = Array.from(document.querySelectorAll('main [role="alert"] h2')).find(heading =>
+        heading.getClientRects().length &&
+        heading.textContent.trim() === 'Something went wrong' &&
+        heading.closest('[role="alert"]').innerText.includes('Try reloading. If the problem persists, please try again later.')
+      )
+      if (!errorHeading) return
+
+      // A fresh document starts at this path, so a failed reload cannot loop.
+      reloadingPost = true
+      window.location.reload()
+      errorHeading.closest('[role="alert"]').style.visibility = 'hidden'
+    }
 
     function processAll() {
       for (const [article, { btn, panel, ro }] of translationsByArticle) {
@@ -447,7 +468,10 @@
     })
 
     if (document.body) {
-      const observer = new MutationObserver(scheduleMutationHandler)
+      const observer = new MutationObserver(() => {
+        reloadFailedPostNavigation()
+        if (!reloadingPost) scheduleMutationHandler()
+      })
       observer.observe(document.body, { childList: true, subtree: true })
     }
   } catch (e) {
